@@ -203,7 +203,7 @@ function App() {
         )}
       </button>
       <div>
-        <h1>Моя волна</h1>
+        <h1>Моя ГОЙДА</h1>
         <small>{wave ? active?.title : "Вперемешку из каталога"}</small>
       </div>
       <Pulse key={id} playing={playing} />
