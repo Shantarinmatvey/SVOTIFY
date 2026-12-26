@@ -24,7 +24,8 @@ getDuration(){return 100}
 setVolume(v){this.volume=v}
 unMute(){}
 seekTo(t){this.t=t}
-state(data){this.opts.events.onStateChange({target:this,data})}
+getPlayerState(){return this.status}
+state(data){this.status=data;this.opts.events.onStateChange({target:this,data})}
 playVideo(){this.state(1)}
 pauseVideo(){this.paused=true;this.state(2)}
 destroy(){}
@@ -102,6 +103,14 @@ window.onYouTubeIframeAPIReady()
   await click("Включить волну");
   const instances = await p.evaluate(() => window.instances);
   const round = [];
+  const currentId = await p.evaluate(() => {
+    window.testPlayer.t = 100;
+    return window.testPlayer.opts.videoId;
+  });
+  await click("Пауза");
+  await p.waitForTimeout(650);
+  assert.equal(await p.evaluate(() => window.testPlayer.opts.videoId), currentId);
+  await click("Играть");
   await p.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
   });
@@ -115,8 +124,17 @@ window.onYouTubeIframeAPIReady()
       round.at(-1) ?? "",
     );
     round.push(await p.evaluate(() => window.testPlayer.opts.videoId));
-    if (i === 1) await p.evaluate(() => delete document.hidden);
-    if (i < count) await p.evaluate(() => window.testPlayer.state(0));
+    if (i === 3) await p.evaluate(() => delete document.hidden);
+    if (i < count) await p.evaluate((index) => {
+      const player = window.testPlayer;
+      if (index === 0) {
+        player.t = 100;
+        player.state(2);
+      } else if (index === 1) {
+        player.t = 100;
+        player.status = 0;
+      } else player.state(0);
+    }, i);
   }
   assert.equal(await p.evaluate(() => window.instances), instances);
   assert.equal(new Set(round.slice(0, count)).size, count);

@@ -98,6 +98,8 @@ export function Player(props: Props) {
     [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   const failed = useRef(false);
+  const started = useRef(false);
+  const manualPause = useRef(false);
   const [volume, setVolume] = useState(() => Number(localStorage.volume ?? 75));
   useEffect(() => live.current.onPlaying(playing), [playing]);
   useEffect(() => {
@@ -117,6 +119,7 @@ export function Player(props: Props) {
     if (v) player.current?.unMute();
   }
   useLayoutEffect(() => {
+    started.current = manualPause.current = false;
     setPlaying(false);
     setTime(0);
     setLength(0);
@@ -135,6 +138,16 @@ export function Player(props: Props) {
     const fail = () => {
       setPlaying(false);
       setError("Видео недоступно. Откройте YouTube.");
+    };
+    const finish = (p: YT.Player) => {
+      if (!started.current || manualPause.current || p !== player.current) return;
+      started.current = false;
+      setPlaying(false);
+      const { repeat, single, onEnd } = live.current;
+      if (repeat === 1 || (repeat === 2 && single)) {
+        p.seekTo(0, true);
+        p.playVideo();
+      } else onEnd();
     };
     youtube()
       .then(() => {
@@ -159,21 +172,19 @@ export function Player(props: Props) {
               } else if (!document.hidden) e.target.playVideo();
             },
             onError: () => {
-              if (!gone) fail();
+              if (!gone) {
+                started.current = false;
+                fail();
+              }
             },
             onStateChange: (e) => {
               if (gone) return;
               setPlaying(e.data === 1);
 
-              if (e.data === 0) {
-                if (
-                  live.current.repeat === 1 ||
-                  (live.current.repeat === 2 && live.current.single)
-                ) {
-                  e.target.seekTo(0, true);
-                  e.target.playVideo();
-                } else live.current.onEnd();
-              }
+              if (e.data === 1) {
+                started.current = true;
+                manualPause.current = false;
+              } else if (e.data === 0) finish(e.target);
             },
           },
         });
@@ -184,16 +195,27 @@ export function Player(props: Props) {
           fail();
         }
       });
-    const tick = setInterval(() => {
+    const sync = () => {
       const p = player.current;
       if (p) {
-        setTime(p.getCurrentTime() || 0);
-        setLength(p.getDuration() || 0);
+        const position = p.getCurrentTime() || 0;
+        const duration = p.getDuration() || 0;
+        setTime(position);
+        setLength(duration);
+        const state = p.getPlayerState();
+        // A paused final frame can be the last update delivered by the iframe.
+        if (state === 0 || (state === 2 && duration > 0 &&
+            position >= duration - 0.25 && position <= duration + 0.25)) {
+          finish(p);
+        }
       }
-    }, 500);
+    };
+    const tick = setInterval(sync, 500);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       gone = true;
       clearInterval(tick);
+      document.removeEventListener("visibilitychange", sync);
       player.current = null;
       instance?.destroy();
     };
@@ -259,11 +281,11 @@ export function Player(props: Props) {
               className="play"
               disabled={!id}
               aria-label={playing ? "Пауза" : "Играть"}
-              onClick={() =>
-                playing
-                  ? player.current?.pauseVideo()
-                  : player.current?.playVideo()
-              }
+              onClick={() => {
+                manualPause.current = playing;
+                if (playing) player.current?.pauseVideo();
+                else player.current?.playVideo();
+              }}
             >
               <PlayIcon fill="currentColor" />
             </button>
