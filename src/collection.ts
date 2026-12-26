@@ -2,7 +2,7 @@ import type { Track } from "./data.ts";
 
 export const collections: [string, [string, string][]][] = [
   [
-    "СВО • Ремиксы и мэшапы",
+    "СВО ремиксы",
     [
       ["-gNVgO6D7WQ", "k.i.Z.i (kizaru СВО remix)"],
       ["NAAbyrLpbFo", "ZOMBAK 52 — whitecurse (ALBLAK 52 Remix)"],
@@ -78,11 +78,6 @@ export const collections: [string, [string, string][]][] = [
         "I-vx9idpB2M",
         "МАЙ МАЙ - LOV66 feat. SharagaCVV & ZOVV66 (СВО Ремикс, SVO Remix, SVO Ремикс)",
       ],
-    ],
-  ],
-  [
-    "СВО • Каверы и пародии",
-    [
       ["djJUKz21gYM", "Моргенштерн — Cadillac (СВО кавер)"],
       ["6YuCqq_7iRs", "Охххлобыстин — Гойда (Oxxxymiron — Ойда cover)"],
       ["1AYjUoy7dGw", "MORGENSHTERN — Новый контракт (AI cover)"],
@@ -148,9 +143,84 @@ export const collections: [string, [string, string][]][] = [
       ],
     ],
   ],
+  [
+    "Рыбалка ремиксы",
+    [
+      ["rCSAHXZiDJ4", "Рыболовные ремиксы"],
+      ["mXDWHWFPcbw", "Рыболовные ремиксы 2"],
+      ["uOFHNQFgZDY", "Рыболовные ремиксы 3 | финал"],
+      ["ahyPoYx5IAw", "РЫБАЛОЧКА(ДИНАСТИЯ) - BSWEEDY 🧨"],
+      ["pgrWiM_4J-s", "skyline ryobak (skyline ryodan рыбалка ремикс)"],
+      [
+        "7AFZSBkKpec",
+        "Платина feat. Voskresenskii - Бассок (2024FISHING REMIX)",
+      ],
+      ["o0h95q26oD0", "Платина словил сома (Рыбалов ремикс)"],
+      [
+        "WY8kAlml1rM",
+        "The Russian Vegetables - RYBALKA II (BIG BABY TAPE & KIZARU remix)",
+      ],
+      ["Ri9fXnNb7GA", "MAYOR - Рыб дай - рыбалка ремикс by txshi"],
+      [
+        "jSaZTmfmoxs",
+        "окунь реп зачитал . бушидо жо - рыбалка ( водила тик ток ремикс )",
+      ],
+      ["oeMaFRhW-Og", "Рыбалка ремикс # 1 | Большая подборка треков"],
+      [
+        "qgxYWCE0OoQ",
+        "Игорь Цыба - Дымок (DANTAS_253 x ty0 РЫБАЛКА РЕМИКС) (cover)",
+      ],
+      ["QRcu80XOb6M", "lil PbIB - хотел сома (рыбалка ремикс by Txshi)"],
+      ["Zgb2JwGYccc", "С РЫБАЛКИ Я ДОМОЙ (можно я с тобой рыбалка ремикс)"],
+      [
+        "4gcR1MyO8B4",
+        "52 Сома такая рыбка репнула из речки ( mashap - тикток Remix )",
+      ],
+      ["UCZxnUo_n0I", "qwiza - В этой реке (переЗАЛИВ, 2024)"],
+      ["Lg9lEXth0bE", "Серега Пират - Ну почему ты ещё не рыбак? (AI Cover)"],
+      [
+        "xevfGiM5xZE",
+        "🎣 Дети сырости (Remix) Вася в Кедах | Музыка для рыбалки",
+      ],
+      ["dNHzcykAjbk", "REYK ft -Русская Рыбалка (Remix)"],
+      ["vRUGqr2pnpI", "три дня дождя - подсекай (скуф кавер)"],
+      ["zlSzCUyLpy0", "Pyrorybak - Рыбакфайтер (Pyrokinesis Cover)"],
+      ["UQ4qTnmHU3w", "Можно я с тобой (клип) [рыбалка кавер]"],
+      [
+        "cYTwiXujJek",
+        "Карась и карп - Рыбацкие ботинки (рыбацкий кавер на Король и шут - Забытые ботинки)",
+      ],
+      ["MwVlHdpMWhM", "Рыбацкая (Вилли Токарев Ai cover)"],
+      [
+        "ttpaCwhgC6s",
+        "Врать - рыбацкий кавер ЖЩ (Ваганыч) нарезка @gonzaleshalfer",
+      ],
+      ["tg3XsJlNAdU", "OmaGod - На Рыбалочке (Kunteynir рыбацкий кавер)"],
+      [
+        "IJsDWez9So0",
+        "Космос в Очке - Рыбалка, например (Pharaoh рыбацкий кавер)",
+      ],
+      ["f5bjiv55kik", "Подсекай - Три дня дождя (Отпускай - рыбацкий кавер)"],
+      ["2PRZnAct-YU", "Платина - Платина (рыбацкий REMIX)"],
+    ],
+  ],
 ];
 
 export const externalOnly = new Set([
+  "rCSAHXZiDJ4",
+  "mXDWHWFPcbw",
+  "uOFHNQFgZDY",
+  "ahyPoYx5IAw",
+  "7AFZSBkKpec",
+  "o0h95q26oD0",
+  "WY8kAlml1rM",
+  "oeMaFRhW-Og",
+  "QRcu80XOb6M",
+  "Zgb2JwGYccc",
+  "4gcR1MyO8B4",
+  "UQ4qTnmHU3w",
+  "IJsDWez9So0",
+  "2PRZnAct-YU",
   "NAAbyrLpbFo",
   "Rhm1dAKzyBg",
   "7EhqDzFL8mw",

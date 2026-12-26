@@ -5,6 +5,7 @@ import {
   Play,
   Pause,
   Disc3,
+  Fish,
   ExternalLink,
   X,
   ListMusic,
@@ -15,7 +16,13 @@ import "./style.css";
 import { Player } from "./Player";
 import { catalog, collections, playable } from "./collection";
 import { score, url, thumbnail, type Track } from "./data";
-const inside = catalog.filter(playable);
+const themes = ["СВО ремиксы", "Рыбалка ремиксы"];
+const pools = [
+  catalog,
+  ...collections.map(([, tracks]) =>
+    tracks.map(([id, title]) => ({ id, title })),
+  ),
+].map((list) => list.filter(playable));
 const phone = matchMedia(
   "(max-width: 900px) and (min-height: 561px), (max-width: 900px) and (orientation: portrait)",
 );
@@ -32,7 +39,7 @@ function App() {
   const [queue, enqueue] = useState<Track[]>([]),
     [base, original] = useState<Track[]>([]),
     [id, current] = useState("");
-  const [wave, setWave] = useState(false),
+  const [station, setStation] = useState<number | null>(null),
     [playing, setPlaying] = useState(false),
     [shuffle, mix] = useState(false),
     [repeat, cycle] = useState(0);
@@ -50,27 +57,30 @@ function App() {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  function startWave() {
+  const wave = station === 0;
+  function startWave(index = 0) {
+    const inside = pools[index];
+    if (!inside.length) return;
     const songs = scramble(inside.slice());
     if (songs[0].id === id) songs.push(songs.shift()!);
     original(inside);
     enqueue(songs);
     current(songs[0].id);
-    setWave(true);
+    setStation(index);
     mix(true);
     cycle(0);
   }
   function next(n: number, auto = false) {
     const i = queue.findIndex((t) => t.id === id) + n;
-    if (i === queue.length && wave) {
-      startWave();
+    if (i === queue.length && station !== null) {
+      startWave(station);
       return;
     }
     if (auto && i === queue.length && repeat !== 2) return;
     if (queue.length) current(queue[(queue.length + i) % queue.length].id);
   }
   function toggleMix() {
-    setWave(false);
+    setStation(null);
     mix(!shuffle);
     if (active)
       enqueue(
@@ -87,7 +97,7 @@ function App() {
     if (!showQueue) {
       const songs = items.filter(playable);
       original(songs);
-      setWave(false);
+      setStation(null);
       enqueue(
         shuffle ? [t, ...scramble(songs.filter((x) => x.id !== t.id))] : songs,
       );
@@ -195,6 +205,37 @@ function App() {
             </button>
           </header>
           {!compact && wavePanel}
+          {!showQueue && (
+            <div className="stations">
+              {themes.map((name, i) => {
+                const index = i + 1,
+                  on = station === index && playing;
+                const Icon = i === 0 ? Disc3 : Fish;
+                const Action = on ? Pause : Play;
+                return (
+                  <button
+                    key={name}
+                    aria-label={(on ? "Пауза: " : "Слушать: ") + name}
+                    aria-pressed={station === index}
+                    disabled={!pools[index].length}
+                    onClick={() => {
+                      filter(index);
+                      query("");
+                      if (station === index) playButton.current?.click();
+                      else startWave(index);
+                    }}
+                  >
+                    <Icon aria-hidden="true" />
+                    <span>
+                      {name}
+                      <small>На сайте · {pools[index].length}</small>
+                    </span>
+                    <Action size={16} fill="currentColor" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="catalogBar">
             <h2>
               {showQueue ? "Очередь" : "Каталог"} <small>{items.length}</small>
@@ -203,7 +244,7 @@ function App() {
               <button onClick={() => view(false)}>В каталог</button>
             ) : (
               <div className="categories">
-                {["Все", "Ремиксы", "Каверы", "На сайте", "Только YouTube"].map(
+                {["Все", ...themes, "На сайте", "Только YouTube"].map(
                   (label, i) => (
                     <button
                       key={i}
@@ -299,13 +340,13 @@ function App() {
         mix={toggleMix}
         repeat={repeat}
         cycle={() => {
-          setWave(false);
+          setStation(null);
           cycle((repeat + 1) % 3);
         }}
         queue={() => view(!showQueue)}
         close={() => {
           current("");
-          setWave(false);
+          setStation(null);
           enqueue([]);
           original([]);
         }}
@@ -326,6 +367,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")
     .catch(() => console.warn("Автономный режим недоступен"));
+
 function Pulse({ playing }: { playing: boolean }) {
   const taps = useRef<number[]>([]);
   const [beat, setBeat] = useState(500);
