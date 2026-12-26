@@ -16,7 +16,16 @@ import { Player } from "./Player";
 import { catalog, collections, playable } from "./collection";
 import { score, url, thumbnail, type Track } from "./data";
 const inside = catalog.filter(playable);
+const phone = matchMedia(
+  "(max-width: 900px) and (min-height: 561px), (max-width: 900px) and (orientation: portrait)",
+);
 function App() {
+  const [mobile, setMobile] = useState(phone.matches);
+  useEffect(() => {
+    const resize = () => setMobile(phone.matches);
+    phone.addEventListener("change", resize);
+    return () => phone.removeEventListener("change", resize);
+  }, []);
   const [q, query] = useState(""),
     [group, filter] = useState(0),
     [showQueue, show] = useState(false);
@@ -107,6 +116,26 @@ function App() {
             Number(playable(b)) - Number(playable(a)) ||
             score(b.title, q) - score(a.title, q),
         );
+  const compact = mobile && active;
+  const wavePanel = (
+    <div className="wave">
+      <button
+        aria-label={wave && playing ? "Приостановить волну" : "Включить волну"}
+        onClick={() => (wave ? playButton.current?.click() : startWave())}
+      >
+        {wave && playing ? (
+          <Pause fill="currentColor" />
+        ) : (
+          <Play fill="currentColor" />
+        )}
+      </button>
+      <div>
+        <h1>Моя волна</h1>
+        <small>{wave ? active?.title : "Вперемешку из каталога"}</small>
+      </div>
+      <Pulse key={id} playing={playing} />
+    </div>
+  );
   return (
     <div className={"app shared " + (active ? "active" : "")}>
       <main ref={main}>
@@ -122,6 +151,7 @@ function App() {
             >
               <img src="./192.png" alt="" />
               СВОтифай
+              <span className="tricolor" aria-hidden="true" />
             </button>
             <form
               onSubmit={(e) => {
@@ -164,51 +194,7 @@ function App() {
               {showQueue ? "К каталогу" : "Очередь"} {queue.length || ""}
             </button>
           </header>
-          <div className="wave">
-            <button
-              aria-label={
-                wave && playing ? "Приостановить волну" : "Включить волну"
-              }
-              onClick={() => (wave ? playButton.current?.click() : startWave())}
-            >
-              {wave && playing ? (
-                <Pause fill="currentColor" />
-              ) : (
-                <Play fill="currentColor" />
-              )}
-            </button>
-            <div>
-              <h1>Моя волна</h1>
-              <small>{wave ? active?.title : "Вперемешку из каталога"}</small>
-            </div>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 640 100"
-              preserveAspectRatio="none"
-            >
-              {Array.from({ length: 94 }, (_, i) => {
-                const h =
-                  4 +
-                  Math.abs(
-                    Math.sin(i * 0.107) *
-                      Math.cos(i * 0.052) *
-                      Math.sin(i * 1.67),
-                  ) *
-                    43;
-                return (
-                  <path
-                    key={i}
-                    d={`M${i * 6.8 + 3} ${50 - h}v${2 * h}`}
-                    stroke="currentColor"
-                    strokeWidth="3.6"
-                    strokeLinecap="round"
-                    opacity={0.38 + h / 78}
-                  />
-                );
-              })}
-            </svg>
-          </div>
-
+          {!compact && wavePanel}
           <div className="catalogBar">
             <h2>
               {showQueue ? "Очередь" : "Каталог"} <small>{items.length}</small>
@@ -302,6 +288,7 @@ function App() {
         </div>
       </main>
       <Player
+        panel={compact && wavePanel}
         buttonRef={playButton}
         onPlaying={setPlaying}
         single={queue.length === 1}
@@ -339,3 +326,49 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")
     .catch(() => console.warn("Автономный режим недоступен"));
+function Pulse({ playing }: { playing: boolean }) {
+  const taps = useRef<number[]>([]);
+  const [beat, setBeat] = useState(500);
+  function tap(e: React.MouseEvent<HTMLButtonElement>) {
+    const now = performance.now();
+    const interval = now - (taps.current.at(-1) ?? -Infinity);
+    if (interval < 240) return;
+    if (interval > 1500) taps.current = [];
+    const recent = (taps.current = [...taps.current.slice(-5), now]);
+    if (recent.length > 1) setBeat((now - recent[0]) / (recent.length - 1));
+    e.currentTarget
+      .getAnimations({ subtree: true })
+      .forEach((animation) => (animation.currentTime = 0));
+  }
+  return (
+    <button
+      className="pulse"
+      disabled={!playing}
+      onClick={tap}
+      title="Нажимайте в такт музыке"
+      aria-label="Задать темп волны касаниями"
+    >
+      <svg aria-hidden="true" viewBox="0 0 640 100" preserveAspectRatio="none">
+        {Array.from({ length: 80 }, (_, i) => {
+          const h =
+            5 +
+            Math.abs(Math.sin(i * 0.119) * Math.cos(i * 0.058)) *
+              (22 + 19 * Math.abs(Math.sin(i * 1.67)));
+          return (
+            <path
+              key={i}
+              d={`M${8 * i + 4} ${50 - h}v${2 * h}`}
+              stroke="currentColor"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              style={{
+                animationDuration: beat + "ms",
+                animationDelay: -(1 - (i % 20) / 60) * beat + "ms",
+              }}
+            />
+          );
+        })}
+      </svg>
+    </button>
+  );
+}

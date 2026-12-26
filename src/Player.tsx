@@ -48,6 +48,7 @@ function youtube() {
   }));
 }
 type Props = {
+  panel: React.ReactNode;
   buttonRef: React.RefObject<HTMLButtonElement | null>;
   onPlaying: (v: boolean) => void;
   single: boolean;
@@ -90,8 +91,10 @@ export function Player(props: Props) {
     let gone = false,
       counted = false,
       instance: YT.Player | undefined;
-    const fail = () =>
-      setError("Видео недоступно. Проверьте сеть или откройте YouTube.");
+    const fail = () => {
+      setPlaying(false);
+      setError("Видео недоступно. Откройте YouTube.");
+    };
     youtube()
       .then(() => {
         if (gone) return;
@@ -157,6 +160,7 @@ export function Player(props: Props) {
     RepeatIcon = repeat === 1 ? Repeat1 : Repeat,
     Volume = volume ? Volume2 : VolumeX;
   const total = length;
+  const fraction = total ? Math.min(time / total, 1) : 0;
   return (
     <>
       <div className={"screen " + (!id ? "hidden" : "")}>
@@ -169,6 +173,7 @@ export function Player(props: Props) {
           </button>
         </div>
         <div ref={host} />
+        {props.panel}
         {error && <small role="alert">{error}</small>}
       </div>
       <footer>
@@ -250,6 +255,9 @@ export function Player(props: Props) {
               aria-label="Перемотка"
               disabled={!total || !id}
               max={total}
+              style={{
+                backgroundSize: `calc((100% - 32px) * ${fraction} + 16px) 4px, 100% 4px`,
+              }}
               value={Math.min(time, total)}
               onChange={(e) => {
                 setTime(+e.target.value);

@@ -49,6 +49,28 @@ window.onYouTubeIframeAPIReady()
   await click("Включить волну");
   await click("Приостановить волну");
   await click("Включить волну");
+  const seek = p.getByRole("slider", { name: "Перемотка" });
+  await p.waitForFunction(
+    () => !document.querySelector(".timeline input").disabled,
+  );
+  await seek.press("End");
+  assert.equal(await p.evaluate(() => window.testPlayer.t), 100);
+  await seek.press("Home");
+  assert.equal(await p.evaluate(() => window.testPlayer.t), 0);
+  const pulse = p.locator(".pulse");
+  const animations = () =>
+    pulse
+      .locator("svg")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length);
+  assert.equal(await animations(), 0);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  assert.ok((await animations()) > 0);
+  await pulse.click();
+  await p.waitForTimeout(360);
+  await pulse.click();
+  await click("Приостановить волну");
+  assert.equal(await animations(), 0);
+  await click("Включить волну");
   const round = [];
   for (let i = 0; i < count + 1; i++) {
     await p.waitForFunction(
