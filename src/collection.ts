@@ -4,6 +4,13 @@ export const collections: [string, [string, string][]][] = [
   [
     "СВО ремиксы",
     [
+      ["ScxvQG60I88", "Кис-Кис — Мочи (СВО кавер, Рыжок)"],
+      ["1ZP14zr3UOA", "Vyzer — СВО СВО СВО (мэшап AnnD Cat)"],
+      ["Iri984hH1qc", "Кабанчик (СВО версия, Альтернативное FM)"],
+      ["aSs7doZUZQc", "Серёга Зомбде и quoqoSvo — СВО-апокалипсис (SVO GUYS Remix)"],
+      ["Vsjkf7H0-o4", "Россия мама × Котята СВО (SVO Remix by zovster)"],
+      ["Y1Ola_4LG38", "Да, я русский (ZOV Edit, СВО)"],
+      ["32PjpdWU8ZE", "FEOFILOV — СВО (ремикс на Платину)"],
       ["mu2X9ApKLso", "Daryana — Кто ты (Chebotov24, SVO Remix)"],
       ["RjdK6SoaB6s", "RaveRecordStudio — Гламур (SVO Remix)"],
       ["UKgTjtqKaTE", "Россия мама (SVO Remix by zovster)"],
@@ -150,6 +157,15 @@ export const collections: [string, [string, string][]][] = [
   [
     "Рыбалка ремиксы",
     [
+      ["nkxVrf27gE4", "Kai Angel, 9mice — Любовь (рыбалка ремикс, ZeeDeew)"],
+      ["0uVuy_AE4QY", "Серёга Пират — И я кричу остановите катку (рыбацкий кавер nepeyvodaa)"],
+      ["hKP995kO6DY", "Tr1cky — Поймать рыбу (рыбацкий кавер на Серёгу Пирата)"],
+      ["NCY1-GrjdhY", "Вася в Кедах — Суета (Extended Version)"],
+      ["XMtacNSjO8A", "Королевский XVII — Leverage 100x (рыболовный кавер, silentwpeople)"],
+      ["C1WACplhRk0", "FISHY — Три дня рыбалки (кавер на Три дня дождя)"],
+      ["d2jwLO60WcY", "ALBLAK 52 — +7(952)812 (рыбацкий кавер, Чебужаня)"],
+      ["ep5X0gVlSEs", "mld — 8 сомов (рыболовный кавер на «8 милю»)"],
+      ["86Me7rFiLuI", "yulikshch — Фишес (рыболовный кавер на «Бичес»)"],
       ["_kl2ZOzuCh8", "Вася в Кедах — Трофей (кавер «Феникс»)"],
       ["-7EI4bEfxfg", "VIJI — Последний рыболов (рыбацкий кавер на MORGENSHTERN)"],
       ["5oMOr3raySY", "Heronwater — Рыбачить я буду (кавер unFISSA)"],
@@ -222,6 +238,11 @@ export const collections: [string, [string, string][]][] = [
 ];
 
 export const externalOnly = new Set([
+  "32PjpdWU8ZE",
+  "C1WACplhRk0",
+  "d2jwLO60WcY",
+  "ep5X0gVlSEs",
+  "86Me7rFiLuI",
   "jeKsSO9oXSw",
   "MavdSP_Jsbc",
   "CDfeAmh_4EE",
