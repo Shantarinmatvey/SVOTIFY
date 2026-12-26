@@ -193,14 +193,9 @@ export function Player(props: Props) {
         setLength(p.getDuration() || 0);
       }
     }, 500);
-    const hide = () => {
-      if (document.hidden) player.current?.pauseVideo();
-    };
-    document.addEventListener("visibilitychange", hide);
     return () => {
       gone = true;
       clearInterval(tick);
-      document.removeEventListener("visibilitychange", hide);
       player.current = null;
       instance?.destroy();
     };

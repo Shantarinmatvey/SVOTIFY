@@ -26,7 +26,7 @@ unMute(){}
 seekTo(t){this.t=t}
 state(data){this.opts.events.onStateChange({target:this,data})}
 playVideo(){this.state(1)}
-pauseVideo(){this.state(2)}
+pauseVideo(){this.paused=true;this.state(2)}
 destroy(){}
 }}
 window.onYouTubeIframeAPIReady()
@@ -46,6 +46,13 @@ window.onYouTubeIframeAPIReady()
   const count = catalog.filter(playable).length;
   assert.equal(await p.locator("footer").count(), 0);
   await click("Включить волну");
+  await p.waitForFunction(() => Boolean(window.testPlayer));
+  assert.equal(await p.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+    return Boolean(window.testPlayer.paused);
+  }), false);
   await click("Приостановить волну");
   assert.equal(await p.locator('script[src$="/iframe_api"]').count(), 1);
   await click("Включить волну");
