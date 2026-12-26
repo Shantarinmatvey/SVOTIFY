@@ -4,6 +4,10 @@ export const collections: [string, [string, string][]][] = [
   [
     "СВО ремиксы",
     [
+      ["mu2X9ApKLso", "Daryana — Кто ты (Chebotov24, SVO Remix)"],
+      ["RjdK6SoaB6s", "RaveRecordStudio — Гламур (SVO Remix)"],
+      ["UKgTjtqKaTE", "Россия мама (SVO Remix by zovster)"],
+      ["wvSh942n5MQ", "YABLUCNY — Дай мне раzбомбить (Heronwater, BUSHIDO ZHO — Дай мне посмотреть, SVO Remix)"],
       ["-gNVgO6D7WQ", "k.i.Z.i (kizaru СВО remix)"],
       ["NAAbyrLpbFo", "ZOMBAK 52 — whitecurse (ALBLAK 52 Remix)"],
       ["Rhm1dAKzyBg", "ZOVhalt 8 — whitecurse (MACAN — ASPHALT 8)"],
@@ -146,6 +150,17 @@ export const collections: [string, [string, string][]][] = [
   [
     "Рыбалка ремиксы",
     [
+      ["_kl2ZOzuCh8", "Вася в Кедах — Трофей (кавер «Феникс»)"],
+      ["-7EI4bEfxfg", "VIJI — Последний рыболов (рыбацкий кавер на MORGENSHTERN)"],
+      ["5oMOr3raySY", "Heronwater — Рыбачить я буду (кавер unFISSA)"],
+      ["7qpWVR5bgWc", "OG Buda & MAYOT — Добро пожаловать (ZeeDeew, Fishing Remix)"],
+      ["FbwwIKk-kXI", "Платина — Рыба виновата сама (umiso, рыбалка remix)"],
+      ["iUZbKZu9Cp8", "SQWOZ BAB — Озеро в лесу (рыбацкий кавер nepeyvodaa)"],
+      ["IzukmnSi79g", "Кепочкин — На рыбалку (кавер на Current Joys — My Motorcycle)"],
+      ["jeKsSO9oXSw", "Платина & PLOHOYPAREN — Рыбки (нейрокавер)"],
+      ["MavdSP_Jsbc", "Джизус — Я ловил карася (кавер unFISSA)"],
+      ["6BT9xLrsjYM", "Язь — Рыба моей мечты (Denis Ostrovsky Remix)"],
+      ["CDfeAmh_4EE", "Необычный выходной — Рыбалка (кавер на Kiesza — Hideaway)"],
       ["rCSAHXZiDJ4", "Рыболовные ремиксы"],
       ["mXDWHWFPcbw", "Рыболовные ремиксы 2"],
       ["uOFHNQFgZDY", "Рыболовные ремиксы 3 | финал"],
@@ -207,6 +222,9 @@ export const collections: [string, [string, string][]][] = [
 ];
 
 export const externalOnly = new Set([
+  "jeKsSO9oXSw",
+  "MavdSP_Jsbc",
+  "CDfeAmh_4EE",
   "rCSAHXZiDJ4",
   "mXDWHWFPcbw",
   "uOFHNQFgZDY",

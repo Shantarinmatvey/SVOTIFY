@@ -10,10 +10,14 @@ import {
   Volume2,
   VolumeX,
   ListMusic,
-  Music2,
   X,
 } from "lucide-react";
 import { type Track, thumbnail, url } from "./data";
+import { collections } from "./collection";
+
+const fishingIds = new Set(
+  collections.find(([name]) => name === "Рыбалка ремиксы")?.[1].map(([id]) => id),
+);
 export const clock = (sec: number) =>
   [
     ...(sec >= 3600 ? [Math.floor(sec / 3600)] : []),
@@ -160,10 +164,11 @@ export function Player(props: Props) {
     RepeatIcon = repeat === 1 ? Repeat1 : Repeat,
     Volume = volume ? Volume2 : VolumeX;
   const total = length;
+  if (!id) return null;
   const fraction = total ? Math.min(time / total, 1) : 0;
   return (
     <>
-      <div className={"screen " + (!id ? "hidden" : "")}>
+      <div className="screen">
         <div>
           <a href={id ? url(id) : undefined} target="_blank" rel="noreferrer">
             YouTube
@@ -179,20 +184,16 @@ export function Player(props: Props) {
       <footer>
         <div className="now">
           <span className="square">
-            {id ? (
-              <img
-                alt=""
-                src={thumbnail(id)}
-                onError={(e) => (e.currentTarget.hidden = true)}
-                key={id}
-              />
-            ) : (
-              <Music2 />
-            )}
+            <img
+              alt=""
+              src={thumbnail(id)}
+              onError={(e) => (e.currentTarget.hidden = true)}
+              key={id}
+            />
           </span>
           <div>
-            <strong>{t?.title || id || "Ничего не играет"}</strong>
-            <small>{t ? "YouTube" : "Выберите трек"}</small>
+            <strong>{t?.title || id}</strong>
+            <small>YouTube</small>
           </div>
         </div>
         <div className="transport">
@@ -253,6 +254,7 @@ export function Player(props: Props) {
             <input
               type="range"
               aria-label="Перемотка"
+              className={fishingIds.has(id) ? "fishing" : undefined}
               disabled={!total || !id}
               max={total}
               style={{

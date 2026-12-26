@@ -8,7 +8,6 @@ import {
   Fish,
   ExternalLink,
   X,
-  ListMusic,
 } from "lucide-react";
 import "@fontsource-variable/manrope";
 
@@ -200,7 +199,12 @@ function App() {
               aria-pressed={showQueue}
               onClick={() => view(!showQueue)}
             >
-              <ListMusic />
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" strokeWidth="2.8" strokeLinecap="round">
+                <path stroke="#fff" d="M2 5h14" />
+                <path stroke="#609cff" d="M2 12h10" />
+                <path stroke="#ff6068" d="M2 19h8" />
+                <path fill="currentColor" d="M16 10v10l7-5z" />
+              </svg>
               {showQueue ? "К каталогу" : "Очередь"} {queue.length || ""}
             </button>
           </header>

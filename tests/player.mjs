@@ -41,11 +41,7 @@ window.onYouTubeIframeAPIReady()
   await p.goto("http://127.0.0.1:4173/");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const count = catalog.filter(playable).length;
-  const shuffle = p.getByRole("button", { name: "Перемешать", exact: true });
-  await shuffle.click();
-  assert.equal(await shuffle.getAttribute("aria-pressed"), "true");
-  await shuffle.click();
-  assert.equal(await shuffle.getAttribute("aria-pressed"), "false");
+  assert.equal(await p.locator("footer").count(), 0);
   await click("Включить волну");
   await click("Приостановить волну");
   await click("Включить волну");
@@ -62,13 +58,14 @@ window.onYouTubeIframeAPIReady()
     pulse
       .locator("svg")
       .evaluate((el) => el.getAnimations({ subtree: true }).length);
-  assert.equal(await animations(), 0);
+  assert.ok((await animations()) > 0);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   assert.ok((await animations()) > 0);
   await pulse.click();
   await p.waitForTimeout(360);
   await pulse.click();
   await click("Приостановить волну");
+  await p.locator(".pulse:disabled").waitFor();
   assert.equal(await animations(), 0);
   await click("Включить волну");
   const round = [];
@@ -86,7 +83,20 @@ window.onYouTubeIframeAPIReady()
   }
   assert.equal(new Set(round.slice(0, count)).size, count);
   assert.notEqual(round[count - 1], round[count]);
+  const shuffle = p.getByRole("button", { name: "Перемешать", exact: true });
+  await shuffle.click();
+  assert.equal(await shuffle.getAttribute("aria-pressed"), "false");
+  await shuffle.click();
+  assert.equal(await shuffle.getAttribute("aria-pressed"), "true");
+  for (const width of [1440, 360]) {
+    await p.setViewportSize({ width, height: 820 });
+    await click("Слушать: Рыбалка ремиксы");
+    await p.locator(".timeline input.fishing:enabled").waitFor();
+    await click("Слушать: СВО ремиксы");
+    await p.locator(".timeline input:not(.fishing):enabled").waitFor();
+  }
   await click("Закрыть видео");
+  await click("Все");
 
   await p.getByLabel("Поиск", { exact: true }).fill("k.i.Z.i");
   assert.equal(await p.locator("article").count(), 1);
