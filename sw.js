@@ -1,6 +1,6 @@
-const ASSETS = ["./assets/index-BapZpyKq.js","./assets/index-Dyaoe7-V.css","./assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2","./assets/manrope-greek-wght-normal-DYTlBpHj.woff2","./assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2","./assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","./assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2"];
+const ASSETS = ["./assets/index-Bt0yGBgl.js","./assets/index-Dyaoe7-V.css","./assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2","./assets/manrope-greek-wght-normal-DYTlBpHj.woff2","./assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2","./assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","./assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2"];
 const prefix = self.registration.scope + "svotify-shell-";
-const cacheName = prefix + "svotify-shell-994ba87f4d97";
+const cacheName = prefix + "svotify-shell-7c107cbe91be";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     (async () => {
