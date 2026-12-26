@@ -51,6 +51,27 @@ window.onYouTubeIframeAPIReady()
   );
   await seek.press("End");
   assert.equal(await p.evaluate(() => window.testPlayer.t), 100);
+
+  await click("Показать очередь");
+  const titles = () => p.locator(".queueRows strong").allTextContents();
+  const before = await titles();
+  await click("Обновить очередь");
+  const after = await titles();
+  assert.equal(after[0], before[0]);
+  assert.equal(await p.evaluate(() => window.testPlayer.t), 100);
+  assert.deepEqual([...before].sort(), [...after].sort());
+  assert.ok(after.slice(1, 6).every((t) => !before.slice(1, 6).includes(t)));
+  await click("Закрыть очередь");
+  await p.reload();
+  await click("Включить волну");
+  await click("Показать очередь");
+  assert.ok(
+    (await titles()).slice(0, 5).every((t) => !after.slice(0, 6).includes(t)),
+  );
+  await click("Закрыть очередь");
+  await p.waitForFunction(
+    () => !document.querySelector(".timeline input").disabled,
+  );
   await seek.press("Home");
   assert.equal(await p.evaluate(() => window.testPlayer.t), 0);
   const pulse = p.locator(".pulse");

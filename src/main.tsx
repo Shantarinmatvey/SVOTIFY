@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Search,
+  RefreshCw,
   Play,
   Pause,
   Disc3,
@@ -57,11 +58,56 @@ function App() {
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   const wave = station === 0;
+
+  const recent = useRef<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("svotify.recent") || "[]");
+      if (Array.isArray(saved)) recent.current = saved.slice(0, 40);
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, []);
+  function remember(ids: string[]) {
+    recent.current = [...new Set([...ids, ...recent.current])].slice(0, 40);
+    try {
+      localStorage.setItem("svotify.recent", JSON.stringify(recent.current));
+    } catch {
+      /* Use in-memory history. */
+    }
+  }
+  useEffect(() => {
+    if (id) remember([id]);
+  }, [id]);
+  function fresh(list: Track[], avoid: string[]) {
+    const history = [...new Set([...avoid, ...recent.current])];
+    const ids = new Set(list.map((t) => t.id));
+    // Keep at least half the pool available for small playlists.
+    const blocked = new Set(
+      history.filter((x) => ids.has(x)).slice(0, Math.floor(list.length / 2)),
+    );
+    const songs = scramble(list.slice());
+    const head = songs.filter((t) => !blocked.has(t.id)).slice(0, 5);
+    remember(head.map((t) => t.id));
+    return [...head, ...songs.filter((t) => !head.includes(t))];
+  }
+  function refreshQueue() {
+    if (!active) return;
+    const pos = queue.findIndex((t) => t.id === id);
+    const upcoming = [...queue.slice(pos + 1), ...queue.slice(0, pos)];
+    enqueue([
+      active,
+      ...fresh(
+        upcoming,
+        upcoming.slice(0, 5).map((t) => t.id),
+      ),
+    ]);
+    mix(true);
+  }
   function startWave(index = 0) {
     const inside = pools[index];
     if (!inside.length) return;
-    const songs = scramble(inside.slice());
-    if (songs[0].id === id) songs.push(songs.shift()!);
+    const songs = fresh(inside, [id]);
     original(inside);
     enqueue(songs);
     current(songs[0].id);
@@ -107,7 +153,9 @@ function App() {
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!showQueue) return;
-    drawer.current?.querySelector("button")?.focus({ preventScroll: true });
+    drawer.current
+      ?.querySelector<HTMLButtonElement>(".closeQueue")
+      ?.focus({ preventScroll: true });
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") view(false);
     };
@@ -346,7 +394,21 @@ function App() {
             <h2>
               Очередь <small>{queue.length}</small>
             </h2>
-            <button aria-label="Закрыть очередь" onClick={() => view(false)}>
+            {queue.length > 2 && (
+              <button
+                className="refreshQueue"
+                onClick={refreshQueue}
+                aria-label="Обновить очередь"
+                title="Перемешать треки после текущего"
+              >
+                <RefreshCw size={17} /> Обновить
+              </button>
+            )}
+            <button
+              className="closeQueue"
+              aria-label="Закрыть очередь"
+              onClick={() => view(false)}
+            >
               <X />
             </button>
           </div>

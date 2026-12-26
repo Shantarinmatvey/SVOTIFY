@@ -1893,3 +1893,16 @@ article button[aria-pressed="true"] {
   }
 }
 
+
+.drawer .refreshQueue {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  padding: 0 6px;
+  color: var(--muted);
+}
+.drawer .refreshQueue:hover {
+  color: white;
+}
