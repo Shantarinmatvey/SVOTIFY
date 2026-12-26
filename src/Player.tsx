@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Shuffle,
+  Repeat,
+  Repeat1,
+  Volume2,
+  VolumeX,
+  ListMusic,
+  Music2,
+  X,
+} from "lucide-react";
+import { type Track, thumbnail, url } from "./data";
+export const clock = (sec: number) =>
+  [
+    ...(sec >= 3600 ? [Math.floor(sec / 3600)] : []),
+    Math.floor(sec / 60) % 60,
+    Math.floor(sec) % 60,
+  ]
+    .map((n, i) => (i ? String(n).padStart(2, "0") : n))
+    .join(":");
+let api: Promise<void> | undefined;
+function youtube() {
+  if (window.YT?.Player) return Promise.resolve();
+  return (api ??= new Promise<void>((ok, fail) => {
+    const script = document.createElement("script");
+    const timeout = setTimeout(() => {
+      api = undefined;
+      script.remove();
+      fail();
+    }, 15000);
+    (
+      window as Window & { onYouTubeIframeAPIReady?: () => void }
+    ).onYouTubeIframeAPIReady = () => {
+      clearTimeout(timeout);
+      ok();
+    };
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      clearTimeout(timeout);
+      api = undefined;
+      fail();
+    };
+    document.head.append(script);
+  }));
+}
+type Props = {
+  buttonRef: React.RefObject<HTMLButtonElement | null>;
+  onPlaying: (v: boolean) => void;
+  single: boolean;
+  track?: Track;
+
+  onEnd: () => void;
+  step: (n: number) => void;
+  shuffle: boolean;
+  mix: () => void;
+  repeat: number;
+  cycle: () => void;
+  queue: () => void;
+  close: () => void;
+};
+export function Player(props: Props) {
+  const { track: t, shuffle, repeat } = props;
+  const id = t?.id;
+  const live = useRef(props);
+  live.current = props;
+  const host = useRef<HTMLDivElement>(null),
+    player = useRef<YT.Player | null>(null);
+  const [playing, setPlaying] = useState(false),
+    [time, setTime] = useState(0),
+    [length, setLength] = useState(0),
+    [error, setError] = useState("");
+  const [volume, setVolume] = useState(Number(localStorage.volume ?? 75));
+  useEffect(() => live.current.onPlaying(playing), [playing]);
+  function change(v: number) {
+    setVolume(v);
+    localStorage.volume = v;
+    player.current?.setVolume(v);
+    if (v) player.current?.unMute();
+  }
+  useEffect(() => {
+    setPlaying(false);
+    setTime(0);
+    setLength(0);
+    setError("");
+    if (!id) return;
+    let gone = false,
+      counted = false,
+      instance: YT.Player | undefined;
+    const fail = () =>
+      setError("Видео недоступно. Проверьте сеть или откройте YouTube.");
+    youtube()
+      .then(() => {
+        if (gone) return;
+        const el = document.createElement("div");
+        host.current!.replaceChildren(el);
+        instance = new YT.Player(el, {
+          videoId: id,
+          width: "100%",
+          height: "100%",
+          playerVars: { playsinline: 1, origin: location.origin },
+          events: {
+            onReady: (e) => {
+              if (gone) return;
+              player.current = e.target;
+              e.target.setVolume(Number(localStorage.volume ?? 75));
+              if (!document.hidden) e.target.playVideo();
+            },
+            onError: () => {
+              if (!gone) fail();
+            },
+            onStateChange: (e) => {
+              if (gone) return;
+              setPlaying(e.data === 1);
+
+              if (e.data === 0) {
+                counted = false;
+                if (
+                  (live.current.repeat === 1 ||
+                    (live.current.repeat === 2 && live.current.single)) &&
+                  !document.hidden
+                ) {
+                  e.target.seekTo(0, true);
+                  e.target.playVideo();
+                } else if (!document.hidden) live.current.onEnd();
+              }
+            },
+          },
+        });
+      })
+      .catch(() => {
+        if (!gone) fail();
+      });
+    const tick = setInterval(() => {
+      const p = player.current;
+      if (p) {
+        setTime(p.getCurrentTime() || 0);
+        setLength(p.getDuration() || 0);
+      }
+    }, 500);
+    const hide = () => {
+      if (document.hidden) player.current?.pauseVideo();
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      gone = true;
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", hide);
+      player.current = null;
+      instance?.destroy();
+    };
+  }, [id]);
+  const PlayIcon = playing ? Pause : Play,
+    RepeatIcon = repeat === 1 ? Repeat1 : Repeat,
+    Volume = volume ? Volume2 : VolumeX;
+  const total = length;
+  return (
+    <>
+      <div className={"screen " + (!id ? "hidden" : "")}>
+        <div>
+          <a href={id ? url(id) : undefined} target="_blank" rel="noreferrer">
+            YouTube
+          </a>
+          <button aria-label="Закрыть видео" onClick={props.close}>
+            <X />
+          </button>
+        </div>
+        <div ref={host} />
+        {error && <small role="alert">{error}</small>}
+      </div>
+      <footer>
+        <div className="now">
+          <span className="square">
+            {id ? (
+              <img
+                alt=""
+                src={thumbnail(id)}
+                onError={(e) => (e.currentTarget.hidden = true)}
+                key={id}
+              />
+            ) : (
+              <Music2 />
+            )}
+          </span>
+          <div>
+            <strong>{t?.title || id || "Ничего не играет"}</strong>
+            <small>{t ? "YouTube" : "Выберите трек"}</small>
+          </div>
+        </div>
+        <div className="transport">
+          <div>
+            <button
+              className="mixToggle"
+              title={
+                shuffle ? "Перемешивание включено" : "Перемешивание выключено"
+              }
+              aria-pressed={shuffle}
+              aria-label="Перемешать"
+              onClick={props.mix}
+            >
+              <Shuffle />
+            </button>
+            <button
+              disabled={!id}
+              aria-label="Предыдущий"
+              onClick={() => props.step(-1)}
+            >
+              <SkipBack fill="currentColor" />
+            </button>
+            <button
+              ref={props.buttonRef}
+              className="play"
+              disabled={!id}
+              aria-label={playing ? "Пауза" : "Играть"}
+              onClick={() =>
+                playing
+                  ? player.current?.pauseVideo()
+                  : player.current?.playVideo()
+              }
+            >
+              <PlayIcon fill="currentColor" />
+            </button>
+            <button
+              disabled={!id}
+              aria-label="Следующий"
+              onClick={() => props.step(1)}
+            >
+              <SkipForward fill="currentColor" />
+            </button>
+            <button
+              aria-label={
+                ["Повтор выключен", "Повтор трека", "Повтор очереди"][repeat]
+              }
+              title={
+                ["Повтор выключен", "Повтор трека", "Повтор очереди"][repeat]
+              }
+              aria-pressed={!!repeat}
+              onClick={props.cycle}
+            >
+              <RepeatIcon />
+            </button>
+          </div>
+          <div className="timeline">
+            {clock(time)}
+            <input
+              type="range"
+              aria-label="Перемотка"
+              disabled={!total || !id}
+              max={total}
+              value={Math.min(time, total)}
+              onChange={(e) => {
+                setTime(+e.target.value);
+                player.current?.seekTo(+e.target.value, true);
+              }}
+            />
+            {clock(total)}
+          </div>
+        </div>
+        <div className="sound">
+          <button aria-label="Показать очередь" onClick={props.queue}>
+            <ListMusic />
+          </button>
+          <button aria-label="Звук" onClick={() => change(volume ? 0 : 75)}>
+            <Volume />
+          </button>
+          <input
+            type="range"
+            aria-label="Громкость"
+            value={volume}
+            onChange={(e) => change(+e.target.value)}
+          />
+        </div>
+      </footer>
+    </>
+  );
+}

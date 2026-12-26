@@ -1,0 +1,79 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { catalog, playable } from "../src/collection.ts";
+const b = await chromium.launch({ channel: "chrome" });
+try {
+  const context = await b.newContext({
+    viewport: { width: 390, height: 820 },
+    reducedMotion: "reduce",
+  });
+  const p = await context.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  p.setDefaultTimeout(5000);
+  await p.route("https://**/*", (route) => route.abort());
+  await p.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+window.YT={Player:class {
+constructor(el,opts){window.testPlayer=this;this.opts=opts;this.t=0;el.textContent=opts.videoId;setTimeout(()=>opts.events.onReady({target:this}),10)}
+getCurrentTime(){return this.t}
+getDuration(){return 100}
+setVolume(v){this.volume=v}
+unMute(){}
+seekTo(t){this.t=t}
+state(data){this.opts.events.onStateChange({target:this,data})}
+playVideo(){this.state(1)}
+pauseVideo(){this.state(2)}
+destroy(){}
+}}
+window.onYouTubeIframeAPIReady()
+`,
+    }),
+  );
+  const click = (name) =>
+    p
+      .getByRole("button", { name, exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+  await p.goto("http://127.0.0.1:4173/");
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const count = catalog.filter(playable).length;
+  const shuffle = p.getByRole("button", { name: "Перемешать", exact: true });
+  await shuffle.click();
+  assert.equal(await shuffle.getAttribute("aria-pressed"), "true");
+  await shuffle.click();
+  assert.equal(await shuffle.getAttribute("aria-pressed"), "false");
+  await click("Включить волну");
+  await click("Приостановить волну");
+  await click("Включить волну");
+  const round = [];
+  for (let i = 0; i < count + 1; i++) {
+    await p.waitForFunction(
+      (prev) =>
+        window.testPlayer?.opts.videoId !== prev &&
+        document.querySelector(
+          '.wave button[aria-label="Приостановить волну"]',
+        ),
+      round.at(-1) ?? "",
+    );
+    round.push(await p.evaluate(() => window.testPlayer.opts.videoId));
+    if (i < count) await p.evaluate(() => window.testPlayer.state(0));
+  }
+  assert.equal(new Set(round.slice(0, count)).size, count);
+  assert.notEqual(round[count - 1], round[count]);
+  await click("Закрыть видео");
+
+  await p.getByLabel("Поиск", { exact: true }).fill("k.i.Z.i");
+  assert.equal(await p.locator("article").count(), 1);
+  await context.setOffline(true);
+  await p.reload();
+  await p.waitForSelector("article");
+  assert.equal(await p.locator("article").count(), catalog.length);
+  assert.deepEqual(errors, []);
+  console.log("PASS", count);
+} finally {
+  await b.close();
+}

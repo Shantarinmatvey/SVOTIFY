@@ -1,0 +1,27 @@
+{
+  "name": "svotify",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./ && node precache.mjs",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/data.mjs tests/collection.mjs",
+    "test:player": "node --experimental-strip-types tests/player.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.525.0",
+    "@fontsource-variable/manrope": "^5.2.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/youtube": "^0.1.0",
+    "typescript": "^5.8",
+    "vite": "^7.0.0",
+    "playwright-core": "^1.53.0",
+    "prettier": "^3.5.0"
+  }
+}

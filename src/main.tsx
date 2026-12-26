@@ -1,0 +1,341 @@
+import { useState, useRef, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Search,
+  Play,
+  Pause,
+  Disc3,
+  ExternalLink,
+  X,
+  ListMusic,
+} from "lucide-react";
+import "@fontsource-variable/manrope";
+
+import "./style.css";
+import { Player } from "./Player";
+import { catalog, collections, playable } from "./collection";
+import { score, url, thumbnail, type Track } from "./data";
+const inside = catalog.filter(playable);
+function App() {
+  const [q, query] = useState(""),
+    [group, filter] = useState(0),
+    [showQueue, show] = useState(false);
+  const [queue, enqueue] = useState<Track[]>([]),
+    [base, original] = useState<Track[]>([]),
+    [id, current] = useState("");
+  const [wave, setWave] = useState(false),
+    [playing, setPlaying] = useState(false),
+    [shuffle, mix] = useState(false),
+    [repeat, cycle] = useState(0);
+  const input = useRef<HTMLInputElement>(null),
+    playButton = useRef<HTMLButtonElement>(null),
+    main = useRef<HTMLElement>(null);
+  const active = catalog.find((t) => t.id === id);
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement !== input.current) {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  function startWave() {
+    const songs = scramble(inside.slice());
+    if (songs[0].id === id) songs.push(songs.shift()!);
+    original(inside);
+    enqueue(songs);
+    current(songs[0].id);
+    setWave(true);
+    mix(true);
+    cycle(0);
+  }
+  function next(n: number, auto = false) {
+    const i = queue.findIndex((t) => t.id === id) + n;
+    if (i === queue.length && wave) {
+      startWave();
+      return;
+    }
+    if (auto && i === queue.length && repeat !== 2) return;
+    if (queue.length) current(queue[(queue.length + i) % queue.length].id);
+  }
+  function toggleMix() {
+    setWave(false);
+    mix(!shuffle);
+    if (active)
+      enqueue(
+        shuffle
+          ? base
+          : [active, ...scramble(queue.filter((t) => t.id !== id))],
+      );
+  }
+  function select(t: Track) {
+    if (t.id === id) {
+      playButton.current?.click();
+      return;
+    }
+    if (!showQueue) {
+      const songs = items.filter(playable);
+      original(songs);
+      setWave(false);
+      enqueue(
+        shuffle ? [t, ...scramble(songs.filter((x) => x.id !== t.id))] : songs,
+      );
+    }
+    current(t.id);
+  }
+  function view(open: boolean) {
+    show(open);
+    main.current?.scrollTo(0, 0);
+  }
+  const items = showQueue
+    ? queue
+    : catalog
+        .filter(
+          (t) =>
+            group === 0 ||
+            (group === 3
+              ? playable(t)
+              : group === 4
+                ? !playable(t)
+                : collections[group - 1][1].some(([k]) => k === t.id)),
+        )
+        .filter((t) => score(t.title, q) >= 0)
+        .sort(
+          (a, b) =>
+            Number(playable(b)) - Number(playable(a)) ||
+            score(b.title, q) - score(a.title, q),
+        );
+  return (
+    <div className={"app shared " + (active ? "active" : "")}>
+      <main ref={main}>
+        <div className="wrap">
+          <header className="top">
+            <button
+              className="brand"
+              onClick={() => {
+                view(false);
+                filter(0);
+                query("");
+              }}
+            >
+              <img src="./192.png" alt="" />
+              СВОтифай
+            </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                view(false);
+                input.current?.focus();
+              }}
+            >
+              <button aria-label="Искать">
+                <Search />
+              </button>
+              <input
+                ref={input}
+                placeholder="Песня или исполнитель"
+                aria-label="Поиск"
+                value={q}
+                onChange={(e) => {
+                  view(false);
+                  query(e.target.value);
+                }}
+              />
+              {q ? (
+                <button
+                  type="button"
+                  aria-label="Очистить"
+                  onClick={() => query("")}
+                >
+                  <X />
+                </button>
+              ) : (
+                <kbd>/</kbd>
+              )}
+            </form>
+            <button
+              className="queueLink"
+              aria-pressed={showQueue}
+              onClick={() => view(!showQueue)}
+            >
+              <ListMusic />
+              {showQueue ? "К каталогу" : "Очередь"} {queue.length || ""}
+            </button>
+          </header>
+          <div className="wave">
+            <button
+              aria-label={
+                wave && playing ? "Приостановить волну" : "Включить волну"
+              }
+              onClick={() => (wave ? playButton.current?.click() : startWave())}
+            >
+              {wave && playing ? (
+                <Pause fill="currentColor" />
+              ) : (
+                <Play fill="currentColor" />
+              )}
+            </button>
+            <div>
+              <h1>Моя волна</h1>
+              <small>{wave ? active?.title : "Вперемешку из каталога"}</small>
+            </div>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 640 100"
+              preserveAspectRatio="none"
+            >
+              {Array.from({ length: 94 }, (_, i) => {
+                const h =
+                  4 +
+                  Math.abs(
+                    Math.sin(i * 0.107) *
+                      Math.cos(i * 0.052) *
+                      Math.sin(i * 1.67),
+                  ) *
+                    43;
+                return (
+                  <path
+                    key={i}
+                    d={`M${i * 6.8 + 3} ${50 - h}v${2 * h}`}
+                    stroke="currentColor"
+                    strokeWidth="3.6"
+                    strokeLinecap="round"
+                    opacity={0.38 + h / 78}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="catalogBar">
+            <h2>
+              {showQueue ? "Очередь" : "Каталог"} <small>{items.length}</small>
+            </h2>
+            {showQueue ? (
+              <button onClick={() => view(false)}>В каталог</button>
+            ) : (
+              <div className="categories">
+                {["Все", "Ремиксы", "Каверы", "На сайте", "Только YouTube"].map(
+                  (label, i) => (
+                    <button
+                      key={i}
+                      aria-pressed={group === i}
+                      onClick={() => filter(i)}
+                    >
+                      {label}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+          </div>
+          {!items.length && (
+            <p>
+              {showQueue
+                ? "Включите трек или запустите «Мою волну»."
+                : "Ничего не найдено. Измените запрос или фильтр."}
+            </p>
+          )}
+          <div className="cards">
+            {items.map((t) => {
+              const cover = (
+                <>
+                  <Disc3 />
+                  <img
+                    loading="lazy"
+                    src={thumbnail(t.id)}
+                    alt=""
+                    onError={(e) => (e.currentTarget.hidden = true)}
+                  />
+                  {!playable(t) ? (
+                    <ExternalLink />
+                  ) : t.id === id && playing ? (
+                    <Pause fill="currentColor" />
+                  ) : (
+                    <Play fill="currentColor" />
+                  )}
+                </>
+              );
+              return (
+                <article key={t.id} className={id === t.id ? "current" : ""}>
+                  {playable(t) ? (
+                    <button
+                      className="cover"
+                      aria-label={
+                        (playing && id === t.id ? "Пауза " : "Слушать ") +
+                        t.title
+                      }
+                      onClick={() => select(t)}
+                    >
+                      {cover}
+                    </button>
+                  ) : (
+                    <a
+                      className="cover"
+                      href={url(t.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={"На YouTube " + t.title}
+                    >
+                      {cover}
+                    </a>
+                  )}
+                  <div className="info">
+                    <strong title={t.title}>{t.title}</strong>
+                    <a href={url(t.id)} target="_blank" rel="noreferrer">
+                      {playable(t) ? "YouTube" : "Только YouTube"}
+                      <ExternalLink />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <p className="legal">
+            <a href="https://www.youtube.com/t/terms">Условия YouTube</a> ·{" "}
+            <a href="https://policies.google.com/privacy">
+              Конфиденциальность Google
+            </a>
+          </p>
+        </div>
+      </main>
+      <Player
+        buttonRef={playButton}
+        onPlaying={setPlaying}
+        single={queue.length === 1}
+        track={active}
+        onEnd={() => next(1, true)}
+        step={next}
+        shuffle={shuffle}
+        mix={toggleMix}
+        repeat={repeat}
+        cycle={() => {
+          setWave(false);
+          cycle((repeat + 1) % 3);
+        }}
+        queue={() => view(!showQueue)}
+        close={() => {
+          current("");
+          setWave(false);
+          enqueue([]);
+          original([]);
+        }}
+      />
+    </div>
+  );
+}
+function scramble<T>(arr: T[]) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register("./sw.js")
+    .catch(() => console.warn("Автономный режим недоступен"));
