@@ -123,8 +123,7 @@ export function Player(props: Props) {
     setError("");
     if (id && failed.current) retry((n) => n + 1);
     else if (id && player.current) {
-      if (document.hidden) player.current.cueVideoById(id);
-      else player.current.loadVideoById(id);
+      player.current.loadVideoById(id);
     }
   }, [id]);
   const mounted = Boolean(id);
@@ -168,13 +167,12 @@ export function Player(props: Props) {
 
               if (e.data === 0) {
                 if (
-                  (live.current.repeat === 1 ||
-                    (live.current.repeat === 2 && live.current.single)) &&
-                  !document.hidden
+                  live.current.repeat === 1 ||
+                  (live.current.repeat === 2 && live.current.single)
                 ) {
                   e.target.seekTo(0, true);
                   e.target.playVideo();
-                } else if (!document.hidden) live.current.onEnd();
+                } else live.current.onEnd();
               }
             },
           },

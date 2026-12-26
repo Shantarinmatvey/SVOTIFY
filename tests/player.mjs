@@ -102,6 +102,9 @@ window.onYouTubeIframeAPIReady()
   await click("Включить волну");
   const instances = await p.evaluate(() => window.instances);
   const round = [];
+  await p.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+  });
   for (let i = 0; i < count + 1; i++) {
     await p.waitForFunction(
       (prev) =>
@@ -112,6 +115,7 @@ window.onYouTubeIframeAPIReady()
       round.at(-1) ?? "",
     );
     round.push(await p.evaluate(() => window.testPlayer.opts.videoId));
+    if (i === 1) await p.evaluate(() => delete document.hidden);
     if (i < count) await p.evaluate(() => window.testPlayer.state(0));
   }
   assert.equal(await p.evaluate(() => window.instances), instances);
