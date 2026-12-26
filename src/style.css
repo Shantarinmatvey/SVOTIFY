@@ -1550,42 +1550,30 @@ article button[aria-pressed="true"] {
   width: 100%;
   height: 100%;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pulse:enabled path {
-    animation-name: pulse-light;
-    animation-iteration-count: infinite;
-  }
-  @keyframes pulse-light {
-    0%, 100% { opacity: 0.68; }
-    30% { opacity: 1; }
-  }
-}
 .pulse path {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0.75;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pulse:enabled path {
-    animation-name: pulse;
-    animation-iteration-count: infinite;
+.pulse:enabled path {
+  animation-name: pulse;
+  animation-iteration-count: infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    opacity: 0.62;
   }
-  @keyframes pulse {
-    0%,
-    100% {
-      transform: scaleY(0.55);
-      opacity: 0.62;
-    }
-    16% {
-      transform: scaleY(1.05);
-      opacity: 1;
-    }
-    55% {
-      transform: scaleY(0.72);
-    }
-    68% {
-      transform: scaleY(0.88);
-    }
+  16% {
+    transform: scaleY(1.05);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleY(0.72);
+  }
+  68% {
+    transform: scaleY(0.88);
   }
 }
 .timeline input[type="range"] {
@@ -1709,10 +1697,14 @@ article button[aria-pressed="true"] {
   padding: 15px;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: linear-gradient(115deg, #303b2bfa, #20291ebd), url("./camo.svg"), var(--panel);
+  background:
+    linear-gradient(115deg, #303b2bfa, #20291ebd), url("./camo.svg"),
+    var(--panel);
 }
 .stations button:last-child {
-  background: linear-gradient(115deg, #23413afa, #1b2c26bd), url("./camo.svg"), var(--panel);
+  background:
+    linear-gradient(115deg, #23413afa, #1b2c26bd), url("./camo.svg"),
+    var(--panel);
 }
 .stations button:is(:hover, [aria-pressed="true"]) {
   border-color: var(--y);
@@ -1790,3 +1782,114 @@ article button[aria-pressed="true"] {
     padding: 0 8px;
   }
 }
+.drawer {
+  grid-area: main;
+  z-index: 5;
+  justify-self: end;
+  width: min(360px, calc(100% - 16px));
+  min-height: 0;
+  margin: 8px;
+  padding: 6px 6px 12px 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #192216;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 6px 24px #0005;
+}
+.drawer > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8px;
+}
+.drawer h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.drawer h2 small {
+  display: inline;
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.drawer button {
+  height: 44px;
+  min-width: 44px;
+}
+.queueRows {
+  overflow: auto;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.queueRows button {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 8px;
+  text-align: left;
+  padding: 9px 8px 9px 0;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.queueRows span {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.queueRows svg {
+  width: 16px;
+  fill: var(--y);
+  color: var(--y);
+}
+.queueRows strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.queueRows button:hover {
+  background: #ffffff0d;
+}
+.queueRows button[aria-current] {
+  background: #ffcf301a;
+  color: var(--y);
+}
+.drawer :focus-visible {
+  outline: 2px solid var(--y);
+  outline-offset: -2px;
+}
+@media (min-width: 901px) {
+  .shared footer .sound {
+    gap: 4px;
+  }
+  .shared .sound button:first-child {
+    margin: 0;
+  }
+  .shared .sound button svg {
+    width: 30px;
+    height: 30px;
+  }
+  .shared .sound button[aria-expanded="true"] {
+    color: var(--y);
+  }
+  .shared .sound input {
+    width: clamp(84px, 9vw, 146px);
+  }
+}
+@media (min-width: 901px) and (min-height: 610px) and (max-aspect-ratio: 3/1) {
+  .shared.active.withQueue {
+    grid-template-areas: "main side" "main queue" "player player";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .shared.active .drawer {
+    grid-area: queue;
+    width: auto;
+    justify-self: stretch;
+    margin: 12px 12px 12px 0;
+  }
+}
+

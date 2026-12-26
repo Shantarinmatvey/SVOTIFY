@@ -9,14 +9,15 @@ import {
   Repeat1,
   Volume2,
   VolumeX,
-  ListMusic,
   X,
 } from "lucide-react";
 import { type Track, thumbnail, url } from "./data";
 import { collections } from "./collection";
 
 const fishingIds = new Set(
-  collections.find(([name]) => name === "Рыбалка ремиксы")?.[1].map(([id]) => id),
+  collections
+    .find(([name]) => name === "Рыбалка ремиксы")?.[1]
+    .map(([id]) => id),
 );
 export const clock = (sec: number) =>
   [
@@ -64,9 +65,26 @@ type Props = {
   mix: () => void;
   repeat: number;
   cycle: () => void;
+  queueOpen: boolean;
   queue: () => void;
   close: () => void;
 };
+export function QueueIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    >
+      <path stroke="#fff" d="M2 5h14" />
+      <path stroke="#609cff" d="M2 12h10" />
+      <path stroke="#ff6068" d="M2 19h8" />
+      <path fill="currentColor" d="M16 10v10l7-5z" />
+    </svg>
+  );
+}
 export function Player(props: Props) {
   const { track: t, shuffle, repeat } = props;
   const id = t?.id;
@@ -270,8 +288,12 @@ export function Player(props: Props) {
           </div>
         </div>
         <div className="sound">
-          <button aria-label="Показать очередь" onClick={props.queue}>
-            <ListMusic />
+          <button
+            aria-expanded={props.queueOpen}
+            aria-label={props.queueOpen ? "Скрыть очередь" : "Показать очередь"}
+            onClick={props.queue}
+          >
+            <QueueIcon />
           </button>
           <button aria-label="Звук" onClick={() => change(volume ? 0 : 75)}>
             <Volume />

@@ -12,7 +12,7 @@ import {
 import "@fontsource-variable/manrope";
 
 import "./style.css";
-import { Player } from "./Player";
+import { Player, QueueIcon } from "./Player";
 import { catalog, collections, playable } from "./collection";
 import { score, url, thumbnail, type Track } from "./data";
 const themes = ["СВО ремиксы", "Рыбалка ремиксы"];
@@ -88,12 +88,12 @@ function App() {
           : [active, ...scramble(queue.filter((t) => t.id !== id))],
       );
   }
-  function select(t: Track) {
+  function select(t: Track, fromQueue = false) {
     if (t.id === id) {
       playButton.current?.click();
       return;
     }
-    if (!showQueue) {
+    if (!fromQueue) {
       const songs = items.filter(playable);
       original(songs);
       setStation(null);
@@ -103,28 +103,44 @@ function App() {
     }
     current(t.id);
   }
+  const drawer = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!showQueue) return;
+    drawer.current?.querySelector("button")?.focus({ preventScroll: true });
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") view(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [showQueue]);
+  useEffect(() => {
+    drawer.current
+      ?.querySelector("[aria-current]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [id, showQueue, queue]);
   function view(open: boolean) {
+    if (open) opener.current = document.activeElement as HTMLElement;
+    else if (drawer.current?.contains(document.activeElement))
+      opener.current?.focus({ preventScroll: true });
     show(open);
-    main.current?.scrollTo(0, 0);
   }
-  const items = showQueue
-    ? queue
-    : catalog
-        .filter(
-          (t) =>
-            group === 0 ||
-            (group === 3
-              ? playable(t)
-              : group === 4
-                ? !playable(t)
-                : collections[group - 1][1].some(([k]) => k === t.id)),
-        )
-        .filter((t) => score(t.title, q) >= 0)
-        .sort(
-          (a, b) =>
-            Number(playable(b)) - Number(playable(a)) ||
-            score(b.title, q) - score(a.title, q),
-        );
+  const items = catalog
+    .filter(
+      (t) =>
+        group === 0 ||
+        (group === 3
+          ? playable(t)
+          : group === 4
+            ? !playable(t)
+            : collections[group - 1][1].some(([k]) => k === t.id)),
+    )
+    .filter((t) => score(t.title, q) >= 0)
+    .sort(
+      (a, b) =>
+        Number(playable(b)) - Number(playable(a)) ||
+        score(b.title, q) - score(a.title, q),
+    );
   const compact = mobile && active;
   const wavePanel = (
     <div className="wave">
@@ -146,7 +162,13 @@ function App() {
     </div>
   );
   return (
-    <div className={"app shared " + (active ? "active" : "")}>
+    <div
+      className={
+        "app shared " +
+        (showQueue ? "withQueue " : "") +
+        (active ? "active" : "")
+      }
+    >
       <main ref={main}>
         <div className="wrap">
           <header className="top">
@@ -199,75 +221,61 @@ function App() {
               aria-pressed={showQueue}
               onClick={() => view(!showQueue)}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" strokeWidth="2.8" strokeLinecap="round">
-                <path stroke="#fff" d="M2 5h14" />
-                <path stroke="#609cff" d="M2 12h10" />
-                <path stroke="#ff6068" d="M2 19h8" />
-                <path fill="currentColor" d="M16 10v10l7-5z" />
-              </svg>
-              {showQueue ? "К каталогу" : "Очередь"} {queue.length || ""}
+              <QueueIcon />
+              Очередь {queue.length || ""}
             </button>
           </header>
           {!compact && wavePanel}
-          {!showQueue && (
-            <div className="stations">
-              {themes.map((name, i) => {
-                const index = i + 1,
-                  on = station === index && playing;
-                const Icon = i === 0 ? Disc3 : Fish;
-                const Action = on ? Pause : Play;
-                return (
-                  <button
-                    key={name}
-                    aria-label={(on ? "Пауза: " : "Слушать: ") + name}
-                    aria-pressed={station === index}
-                    disabled={!pools[index].length}
-                    onClick={() => {
-                      filter(index);
-                      query("");
-                      if (station === index) playButton.current?.click();
-                      else startWave(index);
-                    }}
-                  >
-                    <Icon aria-hidden="true" />
-                    <span>
-                      {name}
-                      <small>На сайте · {pools[index].length}</small>
-                    </span>
-                    <Action size={16} fill="currentColor" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
+
+          <div className="stations">
+            {themes.map((name, i) => {
+              const index = i + 1,
+                on = station === index && playing;
+              const Icon = i === 0 ? Disc3 : Fish;
+              const Action = on ? Pause : Play;
+              return (
+                <button
+                  key={name}
+                  aria-label={(on ? "Пауза: " : "Слушать: ") + name}
+                  aria-pressed={station === index}
+                  disabled={!pools[index].length}
+                  onClick={() => {
+                    filter(index);
+                    query("");
+                    if (station === index) playButton.current?.click();
+                    else startWave(index);
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>
+                    {name}
+                    <small>На сайте · {pools[index].length}</small>
+                  </span>
+                  <Action size={16} fill="currentColor" />
+                </button>
+              );
+            })}
+          </div>
           <div className="catalogBar">
             <h2>
-              {showQueue ? "Очередь" : "Каталог"} <small>{items.length}</small>
+              Каталог <small>{items.length}</small>
             </h2>
-            {showQueue ? (
-              <button onClick={() => view(false)}>В каталог</button>
-            ) : (
-              <div className="categories">
-                {["Все", ...themes, "На сайте", "Только YouTube"].map(
-                  (label, i) => (
-                    <button
-                      key={i}
-                      aria-pressed={group === i}
-                      onClick={() => filter(i)}
-                    >
-                      {label}
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
+            <div className="categories">
+              {["Все", ...themes, "На сайте", "Только YouTube"].map(
+                (label, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={group === i}
+                    onClick={() => filter(i)}
+                  >
+                    {label}
+                  </button>
+                ),
+              )}
+            </div>
           </div>
           {!items.length && (
-            <p>
-              {showQueue
-                ? "Включите трек или запустите «Мою волну»."
-                : "Ничего не найдено. Измените запрос или фильтр."}
-            </p>
+            <p>Ничего не найдено. Измените запрос или фильтр.</p>
           )}
           <div className="cards">
             {items.map((t) => {
@@ -332,7 +340,35 @@ function App() {
           </p>
         </div>
       </main>
+      {showQueue && (
+        <section ref={drawer} className="drawer" aria-label="Очередь">
+          <div>
+            <h2>
+              Очередь <small>{queue.length}</small>
+            </h2>
+            <button aria-label="Закрыть очередь" onClick={() => view(false)}>
+              <X />
+            </button>
+          </div>
+          <div className="queueRows" tabIndex={0}>
+            {!queue.length && <p>Включите трек или запустите «Мою волну».</p>}
+            {queue.map((t, i) => (
+              <button
+                key={t.id}
+                aria-current={id === t.id || undefined}
+                onClick={() => select(t, true)}
+              >
+                <span>
+                  {id === t.id ? playing ? <Pause /> : <Play /> : i + 1}
+                </span>
+                <strong title={t.title}>{t.title}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <Player
+        queueOpen={showQueue}
         panel={compact && wavePanel}
         buttonRef={playButton}
         onPlaying={setPlaying}
@@ -349,6 +385,7 @@ function App() {
         }}
         queue={() => view(!showQueue)}
         close={() => {
+          show(false);
           current("");
           setStation(null);
           enqueue([]);
