@@ -39,12 +39,15 @@ window.onYouTubeIframeAPIReady()
       .filter({ visible: true })
       .first()
       .click();
-  await p.goto("http://127.0.0.1:4173/");
+  await p.goto(process.env.PLAYER_TEST_URL || "http://127.0.0.1:4173/");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await p.waitForFunction(() => Boolean(window.YT?.Player));
+  assert.equal(await p.evaluate(() => window.instances ?? 0), 0);
   const count = catalog.filter(playable).length;
   assert.equal(await p.locator("footer").count(), 0);
   await click("Включить волну");
   await click("Приостановить волну");
+  assert.equal(await p.locator('script[src$="/iframe_api"]').count(), 1);
   await click("Включить волну");
   const seek = p.getByRole("slider", { name: "Перемотка" });
   await p.waitForFunction(

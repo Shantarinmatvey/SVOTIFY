@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Play,
   Pause,
@@ -100,13 +100,23 @@ export function Player(props: Props) {
   const failed = useRef(false);
   const [volume, setVolume] = useState(() => Number(localStorage.volume ?? 75));
   useEffect(() => live.current.onPlaying(playing), [playing]);
+  useEffect(() => {
+    // Prepare the API only. The video iframe still requires a track selection.
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    }).connection;
+    if (!connection?.saveData && navigator.onLine && !document.hidden)
+      void youtube().catch(() => {
+        // A failed warm-up is retried on selection.
+      });
+  }, []);
   function change(v: number) {
     setVolume(v);
     localStorage.volume = v;
     player.current?.setVolume(v);
     if (v) player.current?.unMute();
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPlaying(false);
     setTime(0);
     setLength(0);
@@ -118,7 +128,7 @@ export function Player(props: Props) {
     }
   }, [id]);
   const mounted = Boolean(id);
-  useEffect(() => {
+  useLayoutEffect(() => {
     failed.current = false;
     if (!mounted) return;
     let gone = false,
