@@ -1,4 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import {
+  startTransition,
+  memo,
+  useMemo,
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Search,
@@ -26,6 +34,112 @@ const pools = [
 const phone = matchMedia(
   "(max-width: 900px) and (min-height: 561px), (max-width: 900px) and (orientation: portrait)",
 );
+const groups = collections.map(
+  ([, tracks]) => new Set(tracks.map(([id]) => id)),
+);
+const ordered = [...catalog].sort(
+  (a, b) => Number(playable(b)) - Number(playable(a)),
+);
+const TrackCard = memo(function TrackCard({
+  t,
+  selected,
+  playing,
+  select,
+  priority,
+}: {
+  t: Track;
+  selected: boolean;
+  playing: boolean;
+  select: (track: Track) => void;
+  priority: boolean;
+}) {
+  const cover = (
+    <>
+      <Disc3 />
+      <img
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        src={thumbnail(t.id)}
+        alt=""
+        onError={(e) => (e.currentTarget.hidden = true)}
+      />
+      {!playable(t) ? (
+        <ExternalLink />
+      ) : selected && playing ? (
+        <Pause fill="currentColor" />
+      ) : (
+        <Play fill="currentColor" />
+      )}
+    </>
+  );
+  return (
+    <article className={selected ? "current" : ""}>
+      {playable(t) ? (
+        <button
+          className="cover"
+          aria-label={(playing && selected ? "Пауза " : "Слушать ") + t.title}
+          onClick={() => select(t)}
+        >
+          {cover}
+        </button>
+      ) : (
+        <a
+          className="cover"
+          href={url(t.id)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={"На YouTube " + t.title}
+        >
+          {cover}
+        </a>
+      )}
+      <div className="info">
+        <strong title={t.title}>{t.title}</strong>
+        <a href={url(t.id)} target="_blank" rel="noreferrer">
+          {playable(t) ? "YouTube" : "Только YouTube"}
+          <ExternalLink />
+        </a>
+      </div>
+    </article>
+  );
+});
+function TrackGrid({
+  items,
+  choose,
+  toggleCurrent,
+  id,
+  playing,
+}: {
+  items: Track[];
+  choose: (t: Track) => void;
+  toggleCurrent: () => void;
+  id: string;
+  playing: boolean;
+}) {
+  // Only stagger the DOM work. Playback and search always use the full catalog.
+  const [limit, setLimit] = useState(16);
+  useEffect(() => {
+    if (limit >= items.length) return;
+    const frame = requestAnimationFrame(() =>
+      startTransition(() => setLimit(limit + 12)),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [limit, items.length]);
+  return (
+    <div className="cards">
+      {items.slice(0, limit).map((t, i) => (
+        <TrackCard
+          key={t.id}
+          t={t}
+          selected={id === t.id}
+          playing={playing && id === t.id}
+          priority={i < 2}
+          select={id === t.id ? toggleCurrent : choose}
+        />
+      ))}
+    </div>
+  );
+}
 function App() {
   const [mobile, setMobile] = useState(phone.matches);
   useEffect(() => {
@@ -134,21 +248,39 @@ function App() {
           : [active, ...scramble(queue.filter((t) => t.id !== id))],
       );
   }
-  function select(t: Track, fromQueue = false) {
-    if (t.id === id) {
-      playButton.current?.click();
-      return;
-    }
-    if (!fromQueue) {
+  const items = useMemo(() => {
+    const list = ordered.filter(
+      (t) =>
+        group === 0 ||
+        (group === 3
+          ? playable(t)
+          : group === 4
+            ? !playable(t)
+            : groups[group - 1].has(t.id)),
+    );
+    if (!q.trim()) return list;
+    const scores = new Map(list.map((t) => [t, score(t.title, q)]));
+    return list
+      .filter((t) => scores.get(t)! >= 0)
+      .sort(
+        (a, b) =>
+          Number(playable(b)) - Number(playable(a)) ||
+          scores.get(b)! - scores.get(a)!,
+      );
+  }, [group, q]);
+  const toggleCurrent = useCallback(() => playButton.current?.click(), []);
+  const choose = useCallback(
+    (t: Track) => {
       const songs = items.filter(playable);
       original(songs);
       setStation(null);
       enqueue(
         shuffle ? [t, ...scramble(songs.filter((x) => x.id !== t.id))] : songs,
       );
-    }
-    current(t.id);
-  }
+      current(t.id);
+    },
+    [items, shuffle],
+  );
   const drawer = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -173,22 +305,7 @@ function App() {
       opener.current?.focus({ preventScroll: true });
     show(open);
   }
-  const items = catalog
-    .filter(
-      (t) =>
-        group === 0 ||
-        (group === 3
-          ? playable(t)
-          : group === 4
-            ? !playable(t)
-            : collections[group - 1][1].some(([k]) => k === t.id)),
-    )
-    .filter((t) => score(t.title, q) >= 0)
-    .sort(
-      (a, b) =>
-        Number(playable(b)) - Number(playable(a)) ||
-        score(b.title, q) - score(a.title, q),
-    );
+
   const compact = mobile && active;
   const wavePanel = (
     <div className="wave">
@@ -228,7 +345,7 @@ function App() {
                 query("");
               }}
             >
-              <img src="./192.png" alt="" />
+              <img src="./192.png?v=200" alt="" />
               СВОтифай
               <span className="tricolor" aria-hidden="true" />
             </button>
@@ -325,61 +442,13 @@ function App() {
           {!items.length && (
             <p>Ничего не найдено. Измените запрос или фильтр.</p>
           )}
-          <div className="cards">
-            {items.map((t) => {
-              const cover = (
-                <>
-                  <Disc3 />
-                  <img
-                    loading="lazy"
-                    src={thumbnail(t.id)}
-                    alt=""
-                    onError={(e) => (e.currentTarget.hidden = true)}
-                  />
-                  {!playable(t) ? (
-                    <ExternalLink />
-                  ) : t.id === id && playing ? (
-                    <Pause fill="currentColor" />
-                  ) : (
-                    <Play fill="currentColor" />
-                  )}
-                </>
-              );
-              return (
-                <article key={t.id} className={id === t.id ? "current" : ""}>
-                  {playable(t) ? (
-                    <button
-                      className="cover"
-                      aria-label={
-                        (playing && id === t.id ? "Пауза " : "Слушать ") +
-                        t.title
-                      }
-                      onClick={() => select(t)}
-                    >
-                      {cover}
-                    </button>
-                  ) : (
-                    <a
-                      className="cover"
-                      href={url(t.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={"На YouTube " + t.title}
-                    >
-                      {cover}
-                    </a>
-                  )}
-                  <div className="info">
-                    <strong title={t.title}>{t.title}</strong>
-                    <a href={url(t.id)} target="_blank" rel="noreferrer">
-                      {playable(t) ? "YouTube" : "Только YouTube"}
-                      <ExternalLink />
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <TrackGrid
+            items={items}
+            choose={choose}
+            toggleCurrent={toggleCurrent}
+            id={id}
+            playing={playing}
+          />
           <p className="legal">
             <a href="https://www.youtube.com/t/terms">Условия YouTube</a> ·{" "}
             <a href="https://policies.google.com/privacy">
@@ -418,7 +487,7 @@ function App() {
               <button
                 key={t.id}
                 aria-current={id === t.id || undefined}
-                onClick={() => select(t, true)}
+                onClick={() => (id === t.id ? toggleCurrent() : current(t.id))}
               >
                 <span>
                   {id === t.id ? playing ? <Pause /> : <Play /> : i + 1}

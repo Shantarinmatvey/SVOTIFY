@@ -17,7 +17,8 @@ try {
       contentType: "text/javascript",
       body: `
 window.YT={Player:class {
-constructor(el,opts){window.testPlayer=this;this.opts=opts;this.t=0;el.textContent=opts.videoId;setTimeout(()=>opts.events.onReady({target:this}),10)}
+constructor(el,opts){window.instances=(window.instances||0)+1;window.testPlayer=this;this.opts=opts;this.t=0;el.textContent=opts.videoId;setTimeout(()=>opts.events.onReady({target:this}),10)}
+loadVideoById(id){this.opts.videoId=id;this.t=0;this.playVideo()}
 getCurrentTime(){return this.t}
 getDuration(){return 100}
 setVolume(v){this.volume=v}
@@ -89,6 +90,7 @@ window.onYouTubeIframeAPIReady()
   await p.locator(".pulse:disabled").waitFor();
   assert.equal(await animations(), 0);
   await click("Включить волну");
+  const instances = await p.evaluate(() => window.instances);
   const round = [];
   for (let i = 0; i < count + 1; i++) {
     await p.waitForFunction(
@@ -102,6 +104,7 @@ window.onYouTubeIframeAPIReady()
     round.push(await p.evaluate(() => window.testPlayer.opts.videoId));
     if (i < count) await p.evaluate(() => window.testPlayer.state(0));
   }
+  assert.equal(await p.evaluate(() => window.instances), instances);
   assert.equal(new Set(round.slice(0, count)).size, count);
   assert.notEqual(round[count - 1], round[count]);
   const shuffle = p.getByRole("button", { name: "Перемешать", exact: true });
@@ -123,7 +126,10 @@ window.onYouTubeIframeAPIReady()
   assert.equal(await p.locator("article").count(), 1);
   await context.setOffline(true);
   await p.reload();
-  await p.waitForSelector("article");
+  await p
+    .locator("article")
+    .nth(catalog.length - 1)
+    .waitFor({ state: "attached" });
   assert.equal(await p.locator("article").count(), catalog.length);
   assert.deepEqual(errors, []);
   console.log("PASS", count);

@@ -96,7 +96,9 @@ export function Player(props: Props) {
     [time, setTime] = useState(0),
     [length, setLength] = useState(0),
     [error, setError] = useState("");
-  const [volume, setVolume] = useState(Number(localStorage.volume ?? 75));
+  const [attempt, retry] = useState(0);
+  const failed = useRef(false);
+  const [volume, setVolume] = useState(() => Number(localStorage.volume ?? 75));
   useEffect(() => live.current.onPlaying(playing), [playing]);
   function change(v: number) {
     setVolume(v);
@@ -109,9 +111,17 @@ export function Player(props: Props) {
     setTime(0);
     setLength(0);
     setError("");
-    if (!id) return;
+    if (id && failed.current) retry((n) => n + 1);
+    else if (id && player.current) {
+      if (document.hidden) player.current.cueVideoById(id);
+      else player.current.loadVideoById(id);
+    }
+  }, [id]);
+  const mounted = Boolean(id);
+  useEffect(() => {
+    failed.current = false;
+    if (!mounted) return;
     let gone = false,
-      counted = false,
       instance: YT.Player | undefined;
     const fail = () => {
       setPlaying(false);
@@ -122,8 +132,9 @@ export function Player(props: Props) {
         if (gone) return;
         const el = document.createElement("div");
         host.current!.replaceChildren(el);
+        const initial = live.current.track!.id;
         instance = new YT.Player(el, {
-          videoId: id,
+          videoId: initial,
           width: "100%",
           height: "100%",
           playerVars: { playsinline: 1, origin: location.origin },
@@ -132,7 +143,11 @@ export function Player(props: Props) {
               if (gone) return;
               player.current = e.target;
               e.target.setVolume(Number(localStorage.volume ?? 75));
-              if (!document.hidden) e.target.playVideo();
+              const latest = live.current.track?.id;
+              if (latest && latest !== initial) {
+                if (document.hidden) e.target.cueVideoById(latest);
+                else e.target.loadVideoById(latest);
+              } else if (!document.hidden) e.target.playVideo();
             },
             onError: () => {
               if (!gone) fail();
@@ -142,7 +157,6 @@ export function Player(props: Props) {
               setPlaying(e.data === 1);
 
               if (e.data === 0) {
-                counted = false;
                 if (
                   (live.current.repeat === 1 ||
                     (live.current.repeat === 2 && live.current.single)) &&
@@ -157,7 +171,10 @@ export function Player(props: Props) {
         });
       })
       .catch(() => {
-        if (!gone) fail();
+        if (!gone) {
+          failed.current = true;
+          fail();
+        }
       });
     const tick = setInterval(() => {
       const p = player.current;
@@ -177,7 +194,7 @@ export function Player(props: Props) {
       player.current = null;
       instance?.destroy();
     };
-  }, [id]);
+  }, [mounted, attempt]);
   const PlayIcon = playing ? Pause : Play,
     RepeatIcon = repeat === 1 ? Repeat1 : Repeat,
     Volume = volume ? Volume2 : VolumeX;

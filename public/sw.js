@@ -7,8 +7,8 @@ self.addEventListener("install", (e) =>
       const cache = await caches.open(cacheName);
       await cache.addAll([
         "./",
-        "./192.png",
-        "./512.png",
+        "./192.png?v=200",
+        "./512.png?v=200",
         "./manifest.webmanifest",
         ...ASSETS,
       ]);
@@ -39,16 +39,10 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     (async () => {
       const cache = await caches.open(cacheName);
-      try {
-        const response = await fetch(e.request);
-        if (response.ok) await cache.put(e.request, response.clone());
-        return response;
-      } catch {
-        return (
-          (await cache.match(e.request, { ignoreVary: true })) ||
-          Response.error()
-        );
-      }
+      // The build hashes the HTML and asset list into the worker version.
+      // Serve a consistent shell while the browser checks for a newer worker.
+      const cached = await cache.match(e.request, { ignoreVary: true });
+      return cached || fetch(e.request);
     })(),
   );
 });
